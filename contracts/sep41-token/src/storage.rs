@@ -10,4 +10,7 @@ pub struct AllowanceKey {
 pub enum DataKey {
     Balance(Address),
     Allowance(AllowanceKey),
+    Paused,
+    MaxSupply,
+    TotalSupply,
 }

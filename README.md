@@ -10,6 +10,8 @@ The contract handles all the basic token operations like :
 - Let other addresses spend your tokens 
 - Burn tokens to reduce the total supply
 - Mint new tokens, and this happens automatically when you deploy
+- Pause/resume all transfers (admin only)
+- Enforce maximum supply limit to prevent over-minting
 
 ## Building the Contract
 
@@ -49,7 +51,7 @@ stellar contract deploy --wasm target/wasm32v1-none/release/sep41_token.wasm --n
 ```
 
 **Deployed Contract**
-The contract I deployed for this was: `CABPCRXGAUJQECTLIBJOBEYSW4W2LEA2EJ4VQHER4D2STNAX72BLUVXO`
+The contract I deployed for this was: `CCNGVQLZHXH2GQTPJNSPHYVNURLK65AWFBEXI5DQ54HI55QKWGL6IWB7`
 
 ## Project Structure
 

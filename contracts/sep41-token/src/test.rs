@@ -24,8 +24,8 @@ fn setup<'a>() -> SetUpResult<'a> {
     let sender = Address::generate(&env);
     let receiver = Address::generate(&env);
 
-    // Initialize contract with mint
-    client.__init(&admin, &1_000_000);
+    // Initialize contract with mint and max supply
+    client.__init(&admin, &1_000_000, &10_000_000);
 
     SetUpResult {
         env,
@@ -160,4 +160,64 @@ fn test_burn_from() {
 
     assert_eq!(admin_balance, 950_000);
     assert_eq!(allowance, 50_000);
+}
+
+#[test]
+fn test_pause_unpause() {
+    let setup_result = setup();
+
+    // Contract should not be paused initially
+    assert_eq!(setup_result.client.is_paused(), false);
+
+    // Pause the contract
+    setup_result.client.pause(&setup_result.admin);
+    assert_eq!(setup_result.client.is_paused(), true);
+
+    // Unpause the contract
+    setup_result.client.unpause(&setup_result.admin);
+    assert_eq!(setup_result.client.is_paused(), false);
+}
+
+#[test]
+fn test_pause_prevents_transfer() {
+    let setup_result = setup();
+
+    // Pause the contract
+    setup_result.client.pause(&setup_result.admin);
+
+    // Transfer should fail when paused
+    let to_muxed = MuxedAccount::from_address(&setup_result.sender);
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        setup_result.client.transfer(&setup_result.admin, &to_muxed, &100_000);
+    }));
+    assert!(result.is_err());
+}
+
+#[test]
+fn test_max_supply() {
+    let setup_result = setup();
+
+    assert_eq!(setup_result.client.get_max_supply(), 10_000_000);
+    assert_eq!(setup_result.client.get_total_supply(), 1_000_000);
+
+    // Minting beyond max supply should fail
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        setup_result.client.mint(&setup_result.sender, &10_000_000);
+    }));
+    assert!(result.is_err());
+}
+
+#[test]
+fn test_total_supply_tracking() {
+    let setup_result = setup();
+
+    assert_eq!(setup_result.client.get_total_supply(), 1_000_000);
+
+    // Mint more tokens
+    setup_result.client.mint(&setup_result.sender, &500_000);
+    assert_eq!(setup_result.client.get_total_supply(), 1_500_000);
+
+    // Burn tokens
+    setup_result.client.burn(&setup_result.admin, &100_000);
+    assert_eq!(setup_result.client.get_total_supply(), 1_400_000);
 }

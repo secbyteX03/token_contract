@@ -12,7 +12,10 @@ pub struct SibToken;
 
 #[contractimpl]
 impl SibToken {
-    pub fn __init__(env: Env, admin: Address, initial_supply: i128) {
+    pub fn __init__(env: Env, admin: Address, initial_supply: i128, max_supply: i128) {
+        env.storage().instance().set(&DataKey::Paused, &false);
+        env.storage().instance().set(&DataKey::MaxSupply, &max_supply);
+        env.storage().instance().set(&DataKey::TotalSupply, &initial_supply);
         Self::mint(env, admin, initial_supply);
     }
     pub fn balance(env: Env, id: Address) -> i128 {
@@ -69,6 +72,13 @@ impl SibToken {
         amount: i128,
     ) {
         from.require_auth();
+        
+        // Check if contract is paused
+        let paused = env.storage().instance().get(&DataKey::Paused).unwrap_or(false);
+        if paused {
+            panic!("contract is paused");
+        }
+        
         let sender_balance = Self::balance(env.clone(), from.clone());
 
         if sender_balance < amount {
@@ -115,6 +125,12 @@ impl SibToken {
         amount: i128,
     ) {
         spender.require_auth();
+        
+        // Check if contract is paused
+        let paused = env.storage().instance().get(&DataKey::Paused).unwrap_or(false);
+        if paused {
+            panic!("contract is paused");
+        }
         
         let allowance = Self::allowance(env.clone(), from.clone(), spender.clone());
         
@@ -215,19 +231,51 @@ impl SibToken {
     }
     
     pub fn mint(env: Env, to: Address, amount: i128) {
+        // Check max supply
+        let current_supply = env.storage().instance().get(&DataKey::TotalSupply).unwrap_or(0);
+        let max_supply = env.storage().instance().get(&DataKey::MaxSupply).unwrap_or(i128::MAX);
+        
+        if current_supply + amount > max_supply {
+            panic!("exceeds max supply");
+        }
+        
         let balance = Self::balance(env.clone(), to.clone());
         
         env.storage()
             .persistent()
             .set(&DataKey::Balance(to.clone()), &(balance + amount));
         
-        // For mint, we use the recipient as both from and to to indicate creation
+        // Update total supply
+        env.storage().instance().set(&DataKey::TotalSupply, &(current_supply + amount));
+    
         Transfer {
             from: to.clone(),
             to,
             amount: amount.try_into().unwrap(),
         }
         .publish(&env);
+    }
+    
+    pub fn pause(env: Env, admin: Address) {
+        admin.require_auth();
+        env.storage().instance().set(&DataKey::Paused, &true);
+    }
+    
+    pub fn unpause(env: Env, admin: Address) {
+        admin.require_auth();
+        env.storage().instance().set(&DataKey::Paused, &false);
+    }
+    
+    pub fn is_paused(env: Env) -> bool {
+        env.storage().instance().get(&DataKey::Paused).unwrap_or(false)
+    }
+    
+    pub fn get_total_supply(env: Env) -> i128 {
+        env.storage().instance().get(&DataKey::TotalSupply).unwrap_or(0)
+    }
+    
+    pub fn get_max_supply(env: Env) -> i128 {
+        env.storage().instance().get(&DataKey::MaxSupply).unwrap_or(i128::MAX)
     }
 }
 
