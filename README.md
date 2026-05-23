@@ -1,6 +1,6 @@
 # SEP-41 Token Contract
 
-This is a token contract I built on Stellar using Soroban. It follows the SEP-41 standard, which is basically Stellar's version of ERC-20 tokens.
+This is a SEP-41 compliant token contract built on the Stellar blockchain using the Soroban SDK. SEP-41 is Stellar's token standard, similar to ERC-20 on Ethereum, that defines a common interface for fungible tokens. The contract implements all standard token operations including transfers, allowances, burning, and minting, with automatic minting of the initial supply upon deployment.
 
 ## What It Does
 
